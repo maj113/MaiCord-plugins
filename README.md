@@ -11,8 +11,8 @@ from it, and a signed index tells MaiCord what is available.
   [maicord.com/effects](https://maicord.com/effects).
 - **Add yours:** read [CONTRIBUTING.md](CONTRIBUTING.md) and open a pull
   request.
-- **Report a problem** with a listed item, ask for a plugin, or ask for
-  something to be taken down: [open an issue](https://github.com/maj113/MaiCord-plugins/issues/new/choose).
+- **Report a problem** with a listed item, ask for a feature in one, ask for a
+  plugin, or ask for something to be taken down: [open an issue](https://github.com/maj113/MaiCord-plugins/issues/new/choose).
 
 ## Install from the catalog
 

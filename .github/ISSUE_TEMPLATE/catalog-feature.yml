@@ -1,0 +1,78 @@
+name: Feature request for a catalog item
+description: Ask for a new option or behaviour in a plugin, theme or effect this catalog already lists.
+title: "Feature: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For something the catalog doesn't have yet, use *Request a plugin, theme or effect*; for an item that doesn't
+        work as described, use *Bug in a catalog item*. A request that would break Discord's Terms of Service (acting
+        for your account on its own, unlocking paid features, saving deleted messages to disk) can't be listed; see the
+        [policy](https://github.com/maj113/MaiCord-plugins#discords-terms-of-service). Someone may pick it up, but
+        nothing is promised.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of item?
+      options:
+        - Plugin
+        - Theme
+        - Background effect
+    validations:
+      required: true
+  - type: input
+    id: item
+    attributes:
+      label: Which item, and which version?
+      description: Its name and version, as its page in MaiCord or on maicord.com shows them.
+      placeholder: Message Click Actions 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MaiCord version
+      description: The release you run, for example 0.8.3.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version, or Linux distribution and desktop
+      description: Some keys and system features differ between them.
+      placeholder: Windows 11 24H2, or Fedora 43 with KDE Plasma (Wayland)
+    validations:
+      required: false
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: The option or behaviour you want, and what you would see or do in MaiCord.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why do you need it?
+      description: What you are trying to do, and why the item's settings today don't cover it.
+    validations:
+      required: false
+  - type: textarea
+    id: reference
+    attributes:
+      label: Is there something like it elsewhere?
+      description: A link to the same feature in another client or tool, and its license if you know it.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: I updated the item and MaiCord, and the item can't do this yet.
+          required: false
+        - label: I searched the open issues and it isn't there.
+          required: true
+        - label: It doesn't act for my account on its own, unlock paid Discord features, or save other people's messages to disk.
+          required: true

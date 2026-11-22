@@ -9,7 +9,8 @@ body:
         For a bug in MaiCord itself (a crash on start, the store pages, installing from a link) use the
         [MaiCord repository](https://github.com/maj113/MaiCord/issues/new/choose). If the item could expose
         someone's data or acts for their account, don't post details here; use the private report in the
-        issue chooser.
+        issue chooser. To ask for a new option or behaviour in an item that works as described, use *Feature request
+        for a catalog item* instead.
   - type: dropdown
     id: kind
     attributes:

@@ -476,6 +476,8 @@ to ask for, fix the source.
 ## Takedowns and security reports
 
 - **A bug in a listed item:** open a *Bug in a catalog item* issue.
+- **A new option or behaviour for a listed item:** open a *Feature request for
+  a catalog item* issue.
 - **A takedown request** (you wrote it, it is yours and it is listed without
   your permission, its license doesn't allow it, or it breaks Discord's Terms)
   or **a security report**: open the *Takedown or security report* issue. For
