@@ -16,9 +16,11 @@ item of the index source it
   4. writes files/<sha256>.so and names it in the version's "linux" member of the source, which plugin_index.reader_source
      lists as the file of index-4.json, the index the Linux client reads. The other indexes never see it.
 A version that already has a "linux" member (scripts/build_catalog.py carries what the signed previous index-4.json lists)
-keeps that file: published versions are immutable. A source change since that version's commit fails the build (bump the
-version); a different file from the same source is toolchain drift and only warns. A version older than the one the
-repository builds and without a shared object stays Windows-only: there is no source of its own to build it from.
+keeps that file, unchecked by step 3 (it was checked when it was published): published versions are immutable. A source
+change since that version's commit fails the build (bump the version); a different file from the same source is toolchain
+drift and only warns, also when a newer SDK moved the default API level of a plugin that names none. A version older
+than the one the repository builds and without a shared object stays Windows-only: there is no source of its own to build
+it from.
 
 Nothing here needs a signing key. MaiCord's checkout needs (sparse is enough) include/maicord/sdk, include/maicord/sys,
 tools/maicord-plugin and tools/release.
@@ -89,6 +91,29 @@ def check_descriptor(slug: str, meta: dict, record: dict, info: dict, dll: Path 
                              "one source must give one descriptor (an #ifdef on the platform must not change it)")
 
 
+def place(slug: str, meta: dict, record: dict, info: dict, data: bytes, dll: Path | None, directory: Path,
+          site: Path) -> tuple[str, int]:
+    """Keeps the version's published shared object, or writes the new one into the site and names it in the record;
+    the state and size for the summary. Only a new file is checked against the DLL: a published one was checked when it
+    was published, and a rebuild under a newer SDK (whose default API level moved) is drift like any other."""
+    digest = hashlib.sha256(data).hexdigest()
+    published = record.get("linux")
+    if (not published or published["sha256"] != digest) and source_changed(record.get("commit"), directory):
+        raise BuildError(f"plugin {slug}: the source changed since {record['version']} was published (commit "
+                         f"{record['commit']}); bump the version in MC_PLUGIN (published versions are immutable)")
+    if published and published["sha256"] != digest:
+        warn(f"plugin {slug} {record['version']} rebuilt to a different shared object; keeping the published one "
+             "(toolchain or SDK drift: bump the version to publish a new build)")
+        return "published file kept (rebuilt differently)", published["bytes"]
+    if published:
+        return "published, unchanged", published["bytes"]
+    check_descriptor(slug, meta, record, info, dll)
+    (site / "files").mkdir(parents=True, exist_ok=True)
+    (site / "files" / f"{digest}.so").write_bytes(data)
+    record["linux"] = {"sha256": digest, "bytes": len(data)}
+    return "new", len(data)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--maicord", type=Path, required=True, help="MaiCord checkout (include/, tools/maicord-plugin, tools/release)")
@@ -137,23 +162,7 @@ def main() -> int:
             raise BuildError(f"plugin {slug}: the Linux build is version {info['version']}, the index source lists "
                              f"{', '.join(v['version'] for v in item['versions'])}")
         dll = site / "files" / f"{record['file']['sha256']}.dll"
-        check_descriptor(slug, meta, record, info, dll if dll.is_file() else None)
-        digest = hashlib.sha256(data).hexdigest()
-        published = record.get("linux")
-        if (not published or published["sha256"] != digest) and source_changed(record.get("commit"), directory):
-            raise BuildError(f"plugin {slug}: the source changed since {record['version']} was published (commit "
-                             f"{record['commit']}); bump the version in MC_PLUGIN (published versions are immutable)")
-        if published and published["sha256"] != digest:
-            warn(f"plugin {slug} {record['version']} rebuilt to a different shared object; keeping the published one "
-                 "(toolchain drift: bump the version to publish a new build)")
-            state, size = "published file kept (rebuilt differently)", published["bytes"]
-        elif published:
-            state, size = "published, unchanged", published["bytes"]
-        else:
-            (site / "files").mkdir(parents=True, exist_ok=True)
-            (site / "files" / f"{digest}.so").write_bytes(data)
-            record["linux"] = {"sha256": digest, "bytes": len(data)}
-            state, size = "new", len(data)
+        state, size = place(slug, meta, record, info, data, dll if dll.is_file() else None, directory, site)
         count += 1
         rows.append((item["name"], slug, record["version"], size, state))
         log(f"plugin {slug} {record['version']}: {size:,} bytes, {state}")

@@ -16,6 +16,7 @@ import json
 import os
 import struct
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -335,6 +336,30 @@ class LinuxPayloadTests(unittest.TestCase):
                            ("network", [])):
             with self.assertRaisesRegex(build_catalog.BuildError, "one source must give one descriptor", msg=key):
                 build_linux_plugins.check_descriptor("demo", meta, record, dict(info, **{key: value}), None)
+
+    def test_a_published_shared_object_survives_a_newer_sdks_api_level(self):
+        meta = {"name": "Demo", "owner_id": "0x00000000000000AB"}
+        info = {"name": "Demo", "owner_id": 0xAB, "api_level": 4, "permissions": [], "network": [], "version": "1.0.0",
+                "summary": "s", "author": "a", "homepage": ""}
+        directory = ROOT / "plugins" / "message-click-actions"
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary)
+            # Published at level 3; the same source rebuilt under a level 4 SDK is a different file with level 4.
+            kept = {"version": "1.0.0", "api_level": 3, "permissions": [], "linux": {"sha256": "b" * 64, "bytes": 2048}}
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                state = build_linux_plugins.place("demo", meta, kept, info, b"rebuilt", None, directory, site)
+            self.assertEqual(state, ("published file kept (rebuilt differently)", 2048))
+            self.assertIn("keeping the published one", output.getvalue())
+            self.assertEqual(kept["linux"], {"sha256": "b" * 64, "bytes": 2048})
+            self.assertFalse((site / "files").exists(), "nothing new is written")
+            # A version without a shared object still has to say what its DLL says.
+            fresh = {"version": "1.0.0", "api_level": 3, "permissions": []}
+            with self.assertRaisesRegex(build_catalog.BuildError, "one source must give one descriptor"):
+                build_linux_plugins.place("demo", meta, fresh, info, b"rebuilt", None, directory, site)
+            self.assertNotIn("linux", fresh)
+            fresh["api_level"] = 4
+            self.assertEqual(build_linux_plugins.place("demo", meta, fresh, info, b"new", None, directory, site), ("new", 3))
+            self.assertEqual((site / "files" / f"{fresh['linux']['sha256']}.so").read_bytes(), b"new")
 
 
 class PngEncoderTests(unittest.TestCase):
