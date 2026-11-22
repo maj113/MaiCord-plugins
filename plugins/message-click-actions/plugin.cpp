@@ -1,5 +1,5 @@
 // Message Click Actions: double-click your own message to edit it, double-click someone else's to reply,
-// and optionally delete your messages with a modified click.
+// and optionally delete your messages with a click while a key is held.
 #include <maicord/sdk/plugin.hpp>
 using namespace mc;
 
@@ -8,10 +8,11 @@ MC_SETTINGS((Toggle, edit, "Double-click your message to edit it", true),
             (Toggle, ping, "Ping the author when replying", true, .visible_if = Setting::reply),
             (Choice, modifier, "Hold a key to double-click", 0, .items = {"Not needed", "Shift", "Ctrl", "Alt"},
              .description = "Double-clicks do nothing unless this key is down."),
-            (Toggle, remove, "Delete your messages with a modified click", false,
+            (Toggle, remove, "Delete your messages with a key + click", false,
              .description = "Use a key that double-clicks don't need, or the first click deletes."),
             (Choice, remove_key, "Delete with", 0,
-             .items = {"Shift + click", "Ctrl + click", "Alt + click", "Ctrl + Shift + click"},
+             .items = {"Shift + click", "Ctrl + click", "Alt + click", "Ctrl + Shift + click", "Delete + click",
+                       "Backspace + click"},
              .visible_if = Setting::remove),
             (Toggle, ask, "Ask before deleting", true, .visible_if = Setting::remove));
 
@@ -62,7 +63,8 @@ static bool on_click(Ctx& ctx, const Message& message, const Click& click) {
         return settings.reply && can_reply(ctx, message) &&
                ctx.composer.reply(message.channel(), message.id(), settings.ping) == MC_OK;
     }
-    constexpr u32 kChords[] = {MC_MOD_SHIFT, MC_MOD_CTRL, MC_MOD_ALT, MC_MOD_CTRL | MC_MOD_SHIFT};
+    constexpr u32 kChords[] = {MC_MOD_SHIFT, MC_MOD_CTRL, MC_MOD_ALT, MC_MOD_CTRL | MC_MOD_SHIFT,
+                               MC_MOD_DELETE, MC_MOD_BACKSPACE};
     if (!settings.remove || !message.own() || click.modifiers != kChords[settings.remove_key])
         return false;
     if (!settings.ask) {
@@ -79,6 +81,6 @@ static bool on_click(Ctx& ctx, const Message& message, const Click& click) {
 }
 
 MC_HOOKS(mc::filter<on_click, MC_CLICK_FILTER_LEFT | MC_CLICK_FILTER_DOUBLE>);
-MC_PLUGIN(.owner = 0x6D63'6D73'6763'6C6B, .name = "Message Click Actions", .version = "1.0.0",
+MC_PLUGIN(.owner = 0x6D63'6D73'6763'6C6B, .name = "Message Click Actions", .version = "1.1.0",
           .summary = "Double-click to edit or reply to a message; click with a key held to delete yours.",
-          .permissions = MC_PERM_COMPOSER | MC_PERM_ACT_MESSAGES, .api_level = 1);
+          .permissions = MC_PERM_COMPOSER | MC_PERM_ACT_MESSAGES, .api_level = 4);

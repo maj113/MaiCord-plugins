@@ -1,6 +1,6 @@
 {
   "name": "Message Click Actions",
-  "summary": "Double-click a message to edit your own or reply to someone else's, or delete yours with a modified click.",
+  "summary": "Double-click a message to edit your own or reply to someone else's, or delete yours with a key + click.",
   "authors": [
     {
       "name": "MaiCord"
@@ -11,5 +11,6 @@
     "chat",
     "utility"
   ],
-  "owner_id": "0x6D636D7367636C6B"
+  "owner_id": "0x6D636D7367636C6B",
+  "changelog": "Delete with now offers Delete + click and Backspace + click: hold the key and click one of your messages. The setting is now called Delete your messages with a key + click. Needs MaiCord 0.8.4 or later."
 }
